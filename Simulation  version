@@ -1,0 +1,93 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// ==== Motor Control (L293D) ====
+int enA = 5;   // Enable pin for motor speed
+int in1 = 3;   // Motor input pin 1
+int in2 = 4;   // Motor input pin 2
+
+// ==== LCD Setup ====
+LiquidCrystal_I2C lcd(0x27, 16, 2);  
+// (Most TinkerCAD LCDs use 0x27, not 32. If your LCD shows nothing, try 0x3F)
+
+// ==== Sensor Pins ====
+int tempPin = A1;      // Temperature sensor pin
+int lightPin = A2;     // Light sensor pin
+int moisturePin = A0;  // Soil moisture sensor pin
+
+void setup() {
+  // Serial Monitor
+  Serial.begin(9600);
+
+  // LCD
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("Smart Irrigation");
+  delay(2000);
+  lcd.clear();
+
+  // Motor driver
+  pinMode(enA, OUTPUT);
+  pinMode(in1, OUTPUT);
+  pinMode(in2, OUTPUT);
+}
+
+void loop() {
+  // === Simulated Sensor Values ===
+  int tempValue = random(200, 400);     // Raw temp ADC
+  int lightValue = random(100, 900);    // Raw light ADC
+  int moistureValue = random(200, 700); // Raw soil moisture ADC
+
+  // === Convert to Units ===
+  float temp = (((tempValue * 5.0) / 1024.0) - 0.5) * 100;  // Celsius
+  float light = (lightValue * 5.0) / 1024.0;                // Voltage
+  float moisture = (moistureValue * 5.0) / 1024.0;          // Voltage
+
+  // === Serial Monitor Output ===
+  Serial.print("Temp: ");
+  Serial.print(temp);
+  Serial.println(" C");
+  Serial.print("Light: ");
+  Serial.print(light);
+  Serial.println(" V");
+  Serial.print("Moist: ");
+  Serial.print(moisture);
+  Serial.println(" V");
+  Serial.println("----------------");
+
+  // === LCD Output ===
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("T:");
+  lcd.print(temp, 1);
+  lcd.print("C ");
+
+  lcd.print("L:");
+  lcd.print(light, 1);
+
+  lcd.setCursor(0, 1);
+  lcd.print("M:");
+  lcd.print(moisture, 1);
+  lcd.print("V ");
+
+  // === Irrigation Logic ===
+  if ((temp > 30 || light < 2) && moisture < 4) {
+    // Hot OR dark + dry soil → Water plants
+    digitalWrite(in1, HIGH);
+    digitalWrite(in2, LOW);
+    analogWrite(enA, 255); // Full speed
+    Serial.println(">> Pump ON");
+    lcd.print(" Pump:ON");
+  } else {
+    // Conditions fine → Pump OFF
+    digitalWrite(in1, LOW);
+    digitalWrite(in2, LOW);
+    analogWrite(enA, 0);
+    Serial.println(">> Pump OFF");
+    lcd.print(" Pump:OFF");
+  }
+
+  delay(5000); // Wait 5 seconds
+}
